@@ -353,6 +353,19 @@ def test_simple_graph_dir(verify_result: Callable[..., Any]) -> None:
     verify_result([model_graph_1])
 
 
+@pytest.mark.parametrize('graph_dir', ['TB', 'BT', 'LR', 'RL'])
+def test_shape_row_order(graph_dir: str) -> None:
+    graph = draw_graph(
+        nn.Linear(3, 2), input_size=(1, 3), graph_dir=graph_dir,
+    )
+    label = next(line for line in graph.visual_graph.body if '>input:' in line)
+    input_row = label.index('>input:')
+    output_row = label.index('>output:')
+    assert (output_row < input_row) == (graph_dir == 'BT')
+    assert '(1, 3)' in label[input_row:].split('</TR>')[0]
+    assert '(1, 2)' in label[output_row:].split('</TR>')[0]
+
+
 def test_simple_ensemble(verify_result: Callable[..., Any]) -> None:
     model_graph_1 = draw_graph(
         EnsembleMLP(), input_size=(1, 128), depth=1,
